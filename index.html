@@ -1,0 +1,1235 @@
+import { useState, useEffect, useRef } from "react";
+
+// ─── THEME ────────────────────────────────────────────────────────────────────
+const DARK = {
+  bg: "#07070f", bg2: "#0d0d1a", bg3: "#111827", nav: "#07070fee",
+  border: "#1a1a2e", border2: "#252540", text: "#e0e0e0", text2: "#aaa",
+  text3: "#555", input: "#080810", card: "#0d0d1a",
+};
+const LIGHT = {
+  bg: "#f4f4fc", bg2: "#ffffff", bg3: "#eeeeff", nav: "#ffffffee",
+  border: "#dde0f0", border2: "#c8ccee", text: "#1a1a2e", text2: "#555",
+  text3: "#999", input: "#f0f0fc", card: "#ffffff",
+};
+
+// ─── TRANSLATIONS ─────────────────────────────────────────────────────────────
+const T = {
+  de: {
+    tagline:"DEIN OTAKU × CINEMA × COMICS KI", categories:"Kategorien",
+    trending:"Trending", topRated:"Top Bewertet", crossover:"Crossover Picks",
+    recent:"Zuletzt gesucht", watchlist:"Watchlist", login:"Anmelden",
+    register:"Registrieren", upgrade:"Premium 3,99€/Mo", premiumTitle:"ScreenBuddy Premium",
+    search:"Sag mir was du liebst…", allTitles:"Alle Titel", bestPick:"Beste Wahl",
+    match:"Match", hype:"Hype", trailer:"Trailer", adSlot:"Werbeplatz · ads@screenbuddy.app",
+    memoryTitle:"Dein Geschmack", memoryOn:"Memory AN", memoryOff:"Memory AUS",
+    premiumOnly:"Nur Premium", online:"Online", personalised:"Personalisiert",
+    recommendations:"Empfehlungen für Dich", welcomeBack:"Willkommen zurück",
+    premiumFeatures:["Keine Werbung","Sprachmemo","Bild-Suche (Vision)","Video-Erkennung"],
+    youLove:"Du liebst", goTo:"Zu", titles:"Titel",
+  },
+  en: {
+    tagline:"YOUR OTAKU × CINEMA × COMICS AI", categories:"Categories",
+    trending:"Trending", topRated:"Top Rated", crossover:"Crossover Picks",
+    recent:"Recently Searched", watchlist:"Watchlist", login:"Sign In",
+    register:"Sign Up", upgrade:"Premium €3.99/mo", premiumTitle:"ScreenBuddy Premium",
+    search:"Tell me what you love…", allTitles:"All Titles", bestPick:"Best Pick",
+    match:"Match", hype:"Hype", trailer:"Trailer", adSlot:"Ad slot · ads@screenbuddy.app",
+    memoryTitle:"Your Taste", memoryOn:"Memory ON", memoryOff:"Memory OFF",
+    premiumOnly:"Premium Only", online:"Online", personalised:"Personalised",
+    recommendations:"Recommendations For You", welcomeBack:"Welcome back",
+    premiumFeatures:["No Ads","Voice Memo","Image Search (Vision)","Video Recognition"],
+    youLove:"You love", goTo:"Go to", titles:"Titles",
+  },
+};
+
+// ─── ICONS ────────────────────────────────────────────────────────────────────
+const Icon = ({ name, size=18, color="currentColor" }) => {
+  const paths = {
+    film:     <><rect x="2" y="2" width="20" height="20" rx="3" stroke={color} strokeWidth="1.5" fill="none"/><line x1="7" y1="2" x2="7" y2="22" stroke={color} strokeWidth="1.5"/><line x1="17" y1="2" x2="17" y2="22" stroke={color} strokeWidth="1.5"/><line x1="2" y1="7" x2="7" y2="7" stroke={color} strokeWidth="1.5"/><line x1="17" y1="7" x2="22" y2="7" stroke={color} strokeWidth="1.5"/><line x1="2" y1="12" x2="22" y2="12" stroke={color} strokeWidth="1.5"/><line x1="2" y1="17" x2="7" y2="17" stroke={color} strokeWidth="1.5"/><line x1="17" y1="17" x2="22" y2="17" stroke={color} strokeWidth="1.5"/></>,
+    tv:       <><rect x="2" y="7" width="20" height="14" rx="2" stroke={color} strokeWidth="1.5" fill="none"/><polyline points="17 2 12 7 7 2" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    star:     <><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    book:     <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" stroke={color} strokeWidth="1.5" fill="none"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    zap:      <><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    smile:    <><circle cx="12" cy="12" r="10" stroke={color} strokeWidth="1.5" fill="none"/><path d="M8 13s1.5 2 4 2 4-2 4-2" stroke={color} strokeWidth="1.5" fill="none"/><circle cx="9" cy="9" r="1" fill={color}/><circle cx="15" cy="9" r="1" fill={color}/></>,
+    search:   <><circle cx="11" cy="11" r="8" stroke={color} strokeWidth="1.5" fill="none"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke={color} strokeWidth="1.5"/></>,
+    user:     <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke={color} strokeWidth="1.5" fill="none"/><circle cx="12" cy="7" r="4" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    heart:    <><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    play:     <><polygon points="5 3 19 12 5 21 5 3" fill={color}/></>,
+    x:        <><line x1="18" y1="6" x2="6" y2="18" stroke={color} strokeWidth="1.5"/><line x1="6" y1="6" x2="18" y2="18" stroke={color} strokeWidth="1.5"/></>,
+    home:     <><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke={color} strokeWidth="1.5" fill="none"/><polyline points="9 22 9 12 15 12 15 22" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    menu:     <><line x1="3" y1="6" x2="21" y2="6" stroke={color} strokeWidth="1.5"/><line x1="3" y1="12" x2="21" y2="12" stroke={color} strokeWidth="1.5"/><line x1="3" y1="18" x2="21" y2="18" stroke={color} strokeWidth="1.5"/></>,
+    plus:     <><line x1="12" y1="5" x2="12" y2="19" stroke={color} strokeWidth="1.5"/><line x1="5" y1="12" x2="19" y2="12" stroke={color} strokeWidth="1.5"/></>,
+    send:     <><line x1="22" y1="2" x2="11" y2="13" stroke={color} strokeWidth="1.5"/><polygon points="22 2 15 22 11 13 2 9 22 2" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    clock:    <><circle cx="12" cy="12" r="10" stroke={color} strokeWidth="1.5" fill="none"/><polyline points="12 6 12 12 16 14" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    trending: <><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" stroke={color} strokeWidth="1.5" fill="none"/><polyline points="17 6 23 6 23 12" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    link:     <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke={color} strokeWidth="1.5" fill="none"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    right:    <><line x1="5" y1="12" x2="19" y2="12" stroke={color} strokeWidth="1.5"/><polyline points="12 5 19 12 12 19" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    sparkle:  <><path d="M12 2l2 7h7l-5.5 4 2 7L12 16l-5.5 4 2-7L3 9h7z" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    crown:    <><path d="M3 19h18M5 19L3 7l4.5 4L12 3l4.5 8L21 7l-2 12" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    mic:      <><rect x="9" y="2" width="6" height="11" rx="3" stroke={color} strokeWidth="1.5" fill="none"/><path d="M19 10a7 7 0 0 1-14 0" stroke={color} strokeWidth="1.5" fill="none"/><line x1="12" y1="19" x2="12" y2="22" stroke={color} strokeWidth="1.5"/></>,
+    camera:   <><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" stroke={color} strokeWidth="1.5" fill="none"/><circle cx="12" cy="13" r="4" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    video:    <><polygon points="23 7 16 12 23 17 23 7" stroke={color} strokeWidth="1.5" fill="none"/><rect x="1" y="5" width="15" height="14" rx="2" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    brain:    <><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.46 2.5 2.5 0 0 1-1.04-4.79A3 3 0 0 1 6 12a3 3 0 0 1 .5-1.66 2.5 2.5 0 0 1-.5-4.84A2.5 2.5 0 0 1 9.5 2z" stroke={color} strokeWidth="1.5" fill="none"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.46 2.5 2.5 0 0 0 1.04-4.79A3 3 0 0 0 18 12a3 3 0 0 0-.5-1.66 2.5 2.5 0 0 0 .5-4.84A2.5 2.5 0 0 0 14.5 2z" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    sun:      <><circle cx="12" cy="12" r="5" stroke={color} strokeWidth="1.5" fill="none"/><line x1="12" y1="1" x2="12" y2="3" stroke={color} strokeWidth="1.5"/><line x1="12" y1="21" x2="12" y2="23" stroke={color} strokeWidth="1.5"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" stroke={color} strokeWidth="1.5"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" stroke={color} strokeWidth="1.5"/><line x1="1" y1="12" x2="3" y2="12" stroke={color} strokeWidth="1.5"/><line x1="21" y1="12" x2="23" y2="12" stroke={color} strokeWidth="1.5"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" stroke={color} strokeWidth="1.5"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" stroke={color} strokeWidth="1.5"/></>,
+    moon:     <><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    globe:    <><circle cx="12" cy="12" r="10" stroke={color} strokeWidth="1.5" fill="none"/><line x1="2" y1="12" x2="22" y2="12" stroke={color} strokeWidth="1.5"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" stroke={color} strokeWidth="1.5" fill="none"/></>,
+    image:    <><rect x="3" y="3" width="18" height="18" rx="2" stroke={color} strokeWidth="1.5" fill="none"/><circle cx="8.5" cy="8.5" r="1.5" stroke={color} strokeWidth="1.5" fill="none"/><polyline points="21 15 16 10 5 21" stroke={color} strokeWidth="1.5" fill="none"/></>,
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" style={{ display:"inline-block", verticalAlign:"middle", flexShrink:0 }}>
+      {paths[name]}
+    </svg>
+  );
+};
+
+// ─── REDESIGNED MASCOT ────────────────────────────────────────────────────────
+// Cuter, rounder, with proper KO spiral eyes and variant accessories
+function Mascot({ color="#ff6eb4", size=160, wobble=true, variant="default", dark=true }) {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    if (!wobble) return;
+    const id = setInterval(() => setUp(v => !v), 2200);
+    return () => clearInterval(id);
+  }, [wobble]);
+
+  const s = size / 200; // scale factor
+  const shadow = color + "60";
+
+  const accessoryMap = {
+    default:  null,
+    films:    // Clapperboard
+      <g transform={`translate(${60*s},${165*s}) scale(${s})`}>
+        <rect x="0" y="0" width="80" height="55" rx="6" fill="#222" stroke="#ff2d78" strokeWidth="2"/>
+        <rect x="0" y="0" width="80" height="18" rx="6" fill="#ff2d78"/>
+        {[0,1,2,3].map(i=><rect key={i} x={i*18+4} y="3" width="12" height="12" rx="2" fill="#000" opacity="0.5"/>)}
+        <rect x="8" y="22" width="28" height="3" rx="1" fill="#555"/>
+        <rect x="8" y="29" width="20" height="3" rx="1" fill="#555"/>
+        <rect x="8" y="36" width="24" height="3" rx="1" fill="#555"/>
+      </g>,
+    series:   // Remote control
+      <g transform={`translate(${62*s},${162*s}) scale(${s})`}>
+        <rect x="0" y="0" width="76" height="52" rx="16" fill="#1a1a2e" stroke="#00c8ff" strokeWidth="2"/>
+        <rect x="12" y="8" width="52" height="22" rx="6" fill="#111"/>
+        <circle cx="20" cy="38" r="5" fill="#00c8ff" opacity="0.7"/>
+        <circle cx="38" cy="38" r="5" fill="#555"/>
+        <circle cx="56" cy="38" r="5" fill="#555"/>
+      </g>,
+    anime:    // Scroll / shuriken
+      <g transform={`translate(${65*s},${163*s}) scale(${s})`}>
+        <circle cx="35" cy="30" r="30" fill="#ff6b00" opacity="0.15" stroke="#ff6b00" strokeWidth="2"/>
+        <polygon points="35,5 40,28 35,35 30,28" fill="#ff6b00" opacity="0.8"/>
+        <polygon points="60,30 37,35 30,30 37,25" fill="#ff6b00" opacity="0.8"/>
+        <polygon points="35,55 30,32 35,25 40,32" fill="#ff6b00" opacity="0.8"/>
+        <polygon points="10,30 33,25 40,30 33,35" fill="#ff6b00" opacity="0.8"/>
+        <circle cx="35" cy="30" r="8" fill="#ff6b00"/>
+      </g>,
+    manga:    // Open manga book
+      <g transform={`translate(${55*s},${160*s}) scale(${s})`}>
+        <rect x="0" y="5" width="45" height="55" rx="3" fill="#fff" stroke="#9b30ff" strokeWidth="2"/>
+        <rect x="45" y="5" width="45" height="55" rx="3" fill="#f8f8ff" stroke="#9b30ff" strokeWidth="2"/>
+        <line x1="45" y1="5" x2="45" y2="60" stroke="#9b30ff" strokeWidth="3"/>
+        {[0,1,2,3].map(i=><rect key={i} x="5" y={12+i*11} width="35" height="3" rx="1" fill="#ddd"/>)}
+        {[0,1,2].map(i=><rect key={i} x="50" y={12+i*11} width="35" height="3" rx="1" fill="#ddd"/>)}
+        <rect x="8" y="42" width="20" height="14" rx="2" fill="#9b30ff" opacity="0.2"/>
+      </g>,
+    comics:   // Comic speech bubble
+      <g transform={`translate(${58*s},${158*s}) scale(${s})`}>
+        <ellipse cx="44" cy="28" rx="42" ry="28" fill="#ffdd00" opacity="0.9"/>
+        <polygon points="20,50 15,68 35,52" fill="#ffdd00" opacity="0.9"/>
+        <text x="14" y="22" fontSize="12" fontWeight="900" fill="#1a1a2e">POW!</text>
+        <text x="10" y="38" fontSize="10" fontWeight="700" fill="#1a1a2e">BOOM!</text>
+      </g>,
+    cartoons: // Paint palette
+      <g transform={`translate(${58*s},${162*s}) scale(${s})`}>
+        <ellipse cx="42" cy="28" rx="40" ry="28" fill="#0d0d1a" stroke="#00e5c4" strokeWidth="2" opacity="0.9"/>
+        <ellipse cx="22" cy="20" rx="7" ry="7" fill="#ff2d78"/>
+        <ellipse cx="38" cy="14" rx="7" ry="7" fill="#ffdd00"/>
+        <ellipse cx="54" cy="18" rx="7" ry="7" fill="#00c8ff"/>
+        <ellipse cx="62" cy="32" rx="7" ry="7" fill="#9b30ff"/>
+        <ellipse cx="30" cy="36" rx="8" ry="8" fill="#ff6b00"/>
+        <ellipse cx="36" cy="30" rx="10" ry="10" fill="#fff" opacity="0.15"/>
+      </g>,
+  };
+
+  return (
+    <div style={{
+      transition: "transform 0.8s cubic-bezier(.68,-.55,.27,1.55)",
+      transform: up ? "translateY(-14px) rotate(-4deg)" : "translateY(0) rotate(3deg)",
+      display: "inline-block",
+      filter: `drop-shadow(0 ${20*s}px ${44*s}px ${shadow})`,
+    }}>
+      <svg width={size} height={size * 1.45} viewBox="0 0 200 290" fill="none">
+
+        {/* ── EARS ── */}
+        <ellipse cx="48" cy="52" rx="26" ry="34" fill={color}/>
+        <ellipse cx="152" cy="52" rx="26" ry="34" fill={color}/>
+        {/* Inner ear */}
+        <ellipse cx="48" cy="54" rx="14" ry="21" fill="#ffd6ec" opacity="0.65"/>
+        <ellipse cx="152" cy="54" rx="14" ry="21" fill="#ffd6ec" opacity="0.65"/>
+        {/* Ear tip highlight */}
+        <ellipse cx="44" cy="36" rx="6" ry="9" fill="white" opacity="0.2"/>
+        <ellipse cx="156" cy="36" rx="6" ry="9" fill="white" opacity="0.2"/>
+
+        {/* ── MAIN BODY ── */}
+        <ellipse cx="100" cy="150" rx="92" ry="90" fill={color}/>
+        {/* Body highlight */}
+        <ellipse cx="80" cy="118" rx="30" ry="18" fill="white" opacity="0.1" transform="rotate(-20 80 118)"/>
+        {/* Belly patch */}
+        <ellipse cx="100" cy="162" rx="60" ry="52" fill="white" opacity="0.14"/>
+
+        {/* ── KO SPIRAL EYES (Pokémon KO style) ── */}
+        {/* Left eye socket */}
+        <ellipse cx="72" cy="122" rx="21" ry="25" fill="white"/>
+        <ellipse cx="72" cy="122" rx="21" ry="25" stroke="#1a1a2e" strokeWidth="3" fill="none"/>
+        {/* Left spiral - concentric arcs creating KO swirl */}
+        <path d="M72,112 C82,112 86,118 86,122 C86,130 80,136 72,136 C64,136 58,130 58,122 C58,114 64,108 72,108" stroke="#1a1a2e" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <path d="M72,115 C79,115 82,119 82,122 C82,128 78,132 72,132 C66,132 62,128 62,122 C62,117 65,114 69,114" stroke="#1a1a2e" strokeWidth="2" fill="none" strokeLinecap="round"/>
+        <path d="M72,119 C76,119 78,121 78,122 C78,125 76,127 73,128" stroke="#1a1a2e" strokeWidth="1.5" fill="none" strokeLinecap="round"/>
+        <circle cx="72" cy="122" r="2.5" fill="#1a1a2e"/>
+        {/* Left eye shine */}
+        <ellipse cx="63" cy="113" rx="5" ry="6" fill="white" opacity="0.75"/>
+        <ellipse cx="79" cy="130" rx="2.5" ry="3" fill="white" opacity="0.5"/>
+
+        {/* Right eye socket */}
+        <ellipse cx="128" cy="122" rx="21" ry="25" fill="white"/>
+        <ellipse cx="128" cy="122" rx="21" ry="25" stroke="#1a1a2e" strokeWidth="3" fill="none"/>
+        {/* Right spiral */}
+        <path d="M128,112 C138,112 142,118 142,122 C142,130 136,136 128,136 C120,136 114,130 114,122 C114,114 120,108 128,108" stroke="#1a1a2e" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <path d="M128,115 C135,115 138,119 138,122 C138,128 134,132 128,132 C122,132 118,128 118,122 C118,117 121,114 125,114" stroke="#1a1a2e" strokeWidth="2" fill="none" strokeLinecap="round"/>
+        <path d="M128,119 C132,119 134,121 134,122 C134,125 132,127 129,128" stroke="#1a1a2e" strokeWidth="1.5" fill="none" strokeLinecap="round"/>
+        <circle cx="128" cy="122" r="2.5" fill="#1a1a2e"/>
+        {/* Right eye shine */}
+        <ellipse cx="119" cy="113" rx="5" ry="6" fill="white" opacity="0.75"/>
+        <ellipse cx="135" cy="130" rx="2.5" ry="3" fill="white" opacity="0.5"/>
+
+        {/* ── NOSE ── */}
+        <ellipse cx="100" cy="145" rx="5" ry="3.5" fill="#1a1a2e" opacity="0.35"/>
+
+        {/* ── STITCHED MOUTH ── */}
+        <ellipse cx="85" cy="156" rx="5" ry="6" fill="#1a1a2e" opacity="0.4"/>
+        <ellipse cx="100" cy="160" rx="5" ry="6" fill="#1a1a2e" opacity="0.4"/>
+        <ellipse cx="115" cy="156" rx="5" ry="6" fill="#1a1a2e" opacity="0.4"/>
+
+        {/* ── CHEEK BLUSH ── */}
+        <ellipse cx="54" cy="140" rx="16" ry="9" fill="#ff4fa3" opacity="0.25"/>
+        <ellipse cx="146" cy="140" rx="16" ry="9" fill="#ff4fa3" opacity="0.25"/>
+
+        {/* ── LEFT ARM with POPCORN ── */}
+        <ellipse cx="14" cy="178" rx="26" ry="15" fill={color} transform="rotate(-22 14 178)"/>
+        <ellipse cx="8" cy="193" rx="16" ry="10" fill={color}/>
+        {/* Popcorn bucket */}
+        <rect x="-5" y="194" width="33" height="26" rx="5" fill="#e8c84a"/>
+        <rect x="-5" y="194" width="33" height="9" rx="4" fill="#d4a820"/>
+        <rect x="0" y="194" width="6" height="26" fill="#b07810" opacity="0.25"/>
+        <rect x="12" y="194" width="6" height="26" fill="#b07810" opacity="0.25"/>
+        {/* Popcorn */}
+        <circle cx="3" cy="191" r="6" fill="white"/>
+        <circle cx="12" cy="187" r="7.5" fill="white"/>
+        <circle cx="21" cy="191" r="6" fill="white"/>
+        <circle cx="6" cy="183" r="5" fill="#fffde0"/>
+        <circle cx="16" cy="183" r="5" fill="#fffde0"/>
+        <circle cx="12" cy="178" r="4" fill="white" opacity="0.8"/>
+
+        {/* ── RIGHT ARM (waving) ── */}
+        <ellipse cx="186" cy="178" rx="26" ry="15" fill={color} transform="rotate(22 186 178)"/>
+        <ellipse cx="192" cy="193" rx="16" ry="10" fill={color}/>
+        <circle cx="185" cy="200" r="9" fill={color}/>
+        <circle cx="198" cy="196" r="9" fill={color}/>
+        <circle cx="192" cy="208" r="9" fill={color}/>
+
+        {/* ── ACCESSORY ── */}
+        {accessoryMap[variant] || accessoryMap.default}
+
+        {/* ── FEET ── */}
+        <ellipse cx="74" cy="238" rx="30" ry="15" fill={color}/>
+        <ellipse cx="126" cy="238" rx="30" ry="15" fill={color}/>
+        {/* Foot shadow */}
+        <ellipse cx="74" cy="242" rx="20" ry="8" fill="#0a0a1a" opacity="0.1"/>
+        <ellipse cx="126" cy="242" rx="20" ry="8" fill="#0a0a1a" opacity="0.1"/>
+        {/* Toe bumps */}
+        <circle cx="60" cy="234" r="6" fill={color}/>
+        <circle cx="74" cy="232" r="7" fill={color}/>
+        <circle cx="88" cy="234" r="6" fill={color}/>
+        <circle cx="112" cy="234" r="6" fill={color}/>
+        <circle cx="126" cy="232" r="7" fill={color}/>
+        <circle cx="140" cy="234" r="6" fill={color}/>
+
+        {/* Body fur texture */}
+        <circle cx="88" cy="108" r="3.5" fill="white" opacity="0.08"/>
+        <circle cx="115" cy="105" r="2.5" fill="white" opacity="0.08"/>
+        <circle cx="70" cy="165" r="3" fill="white" opacity="0.07"/>
+        <circle cx="132" cy="170" r="3" fill="white" opacity="0.07"/>
+        <circle cx="100" cy="185" r="4" fill="white" opacity="0.06"/>
+      </svg>
+    </div>
+  );
+}
+
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+const MASCOT_COLORS = [
+  { color:"#ff6eb4" }, { color:"#9b1c4a" }, { color:"#7b3cff" },
+  { color:"#00b4d8" }, { color:"#43aa8b" }, { color:"#ff6b00" },
+];
+
+const CATS = [
+  { id:"filme",    de:"Filme",    en:"Films",    icon:"film",  clr:"#ff2d78", acc:"#ff6fa8", v:"films",    bot:"Cleo",  tDe:"Filmexpertin",     tEn:"Film Expert"    },
+  { id:"serien",   de:"Serien",   en:"Series",   icon:"tv",    clr:"#00c8ff", acc:"#60dfff", v:"series",   bot:"Zara",  tDe:"Serien-Guide",     tEn:"Series Guide"   },
+  { id:"anime",    de:"Anime",    en:"Anime",    icon:"star",  clr:"#ff6b00", acc:"#ffaa55", v:"anime",    bot:"Hoshi", tDe:"Otaku-Oracle",     tEn:"Otaku Oracle"   },
+  { id:"manga",    de:"Manga",    en:"Manga",    icon:"book",  clr:"#9b30ff", acc:"#c080ff", v:"manga",    bot:"Kira",  tDe:"Manga-Meisterin",  tEn:"Manga Master"   },
+  { id:"comics",   de:"Comics",   en:"Comics",   icon:"zap",   clr:"#ffdd00", acc:"#ffe944", v:"comics",   bot:"Axel",  tDe:"Comic-Kenner",     tEn:"Comic Expert"   },
+  { id:"cartoons", de:"Cartoons", en:"Cartoons", icon:"smile", clr:"#00e5c4", acc:"#50ffdf", v:"cartoons", bot:"Lumi",  tDe:"Cartoon-Feé",      tEn:"Cartoon Fairy"  },
+];
+
+const TAG_C = { "Mindfuck":"#ff2d78","Traurig":"#00c8ff","Action-Pur":"#ff6b00","Romance":"#ff4fa3","Thriller":"#9b30ff","Philosophisch":"#00e5c4","Gänsehaut":"#c0ff00","Dark":"#aaa","Komödie":"#ffdd00","Supernatural":"#b060ff" };
+const PLT_C = { Netflix:"#e50914",Prime:"#00a8e1",Crunchyroll:"#ff5500","Disney+":"#113ccf","Apple TV+":"#666",HBO:"#8800cc",MangaPlus:"#cc0000",Viz:"#e87000","Image Comics":"#e8a000","Marvel Unlimited":"#ed1d24","DC+":"#0074e8" };
+
+const CONTENT = {
+  filme:[
+    { title:"Oppenheimer",    genre:"Drama/Biopic",    plt:"Prime",      r:4.9, tags:["Gänsehaut","Philosophisch"], yr:2023, yt:"uYPbbksJxIg", img:"https://images.unsplash.com/photo-1531297484001-80022131f5a1?w=400&q=80" },
+    { title:"Dune: Part Two", genre:"Sci-Fi/Epic",     plt:"Prime",      r:4.7, tags:["Action-Pur","Philosophisch"], yr:2024, yt:"Way9Dexny3w", img:"https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=400&q=80" },
+    { title:"Everything Everywhere", genre:"Sci-Fi/Komödie", plt:"Disney+", r:4.8, tags:["Mindfuck","Action-Pur"], yr:2022, yt:"wxN1T1uxQ2g", img:"https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?w=400&q=80" },
+    { title:"Past Lives",     genre:"Drama/Romance",   plt:"Prime",      r:4.6, tags:["Traurig","Romance"],         yr:2023, yt:"5WBnSMoFpFM", img:"https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=400&q=80" },
+    { title:"Poor Things",    genre:"Fantasy/Drama",   plt:"Disney+",    r:4.5, tags:["Mindfuck","Dark"],           yr:2023, yt:"RlbR5N6veqw", img:"https://images.unsplash.com/photo-1485846234645-a62644f84728?w=400&q=80" },
+  ],
+  serien:[
+    { title:"Adolescence",    genre:"Crime/Drama",     plt:"Netflix",    r:4.9, tags:["Dark","Gänsehaut"],          yr:2025, yt:"Ik0mFpEBYv0", img:"https://images.unsplash.com/photo-1535016120720-40c646be5580?w=400&q=80" },
+    { title:"Severance S2",   genre:"Sci-Fi/Thriller", plt:"Apple TV+",  r:4.8, tags:["Mindfuck","Dark"],           yr:2025, yt:"xEQP4VVuyrY", img:"https://images.unsplash.com/photo-1497366216548-37526070297c?w=400&q=80" },
+    { title:"The Last of Us S2", genre:"Drama/Horror", plt:"HBO",        r:4.7, tags:["Traurig","Gänsehaut"],      yr:2025, yt:"iqbCxBXm_-k", img:"https://images.unsplash.com/photo-1509347528160-9a9e33742cdb?w=400&q=80" },
+    { title:"The Residence",  genre:"Comedy/Crime",    plt:"Netflix",    r:4.5, tags:["Komödie","Thriller"],        yr:2025, yt:"HG_tknVxOfc", img:"https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400&q=80" },
+    { title:"White Lotus S3", genre:"Drama/Mystery",   plt:"HBO",        r:4.6, tags:["Dark","Thriller"],           yr:2025, yt:"r7M_H2OiEGg", img:"https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400&q=80" },
+  ],
+  anime:[
+    { title:"Sakamoto Days",  genre:"Action/Komödie",  plt:"Netflix",    r:4.8, tags:["Action-Pur","Komödie"],     yr:2025, yt:"Fj3lCM0KFXI", img:"https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&q=80" },
+    { title:"Dungeon Meshi",  genre:"Fantasy/Komödie", plt:"Netflix",    r:4.9, tags:["Komödie","Supernatural"],   yr:2024, yt:"9naJB7D7LPo", img:"https://images.unsplash.com/photo-1518611012118-696072aa579a?w=400&q=80" },
+    { title:"Solo Leveling S2",genre:"Action/Fantasy", plt:"Crunchyroll",r:4.7, tags:["Action-Pur","Supernatural"],yr:2025, yt:"IlgyoZlS3Qs", img:"https://images.unsplash.com/photo-1533628635777-112b2239b1c7?w=400&q=80" },
+    { title:"Blue Box",       genre:"Romance/Sport",   plt:"Crunchyroll",r:4.4, tags:["Romance","Traurig"],        yr:2024, yt:"oqEMBtSn0TI", img:"https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=400&q=80" },
+    { title:"Frieren",        genre:"Fantasy/Drama",   plt:"Crunchyroll",r:5.0, tags:["Traurig","Philosophisch"],  yr:2024, yt:"YFCgBGNTF4Y", img:"https://images.unsplash.com/photo-1474552226712-ac0f0961a954?w=400&q=80" },
+  ],
+  manga:[
+    { title:"Chainsaw Man",   genre:"Action/Horror",   plt:"MangaPlus",  r:4.9, tags:["Dark","Mindfuck"],          yr:"Now", yt:"dXlFSif3vYE", img:"https://images.unsplash.com/photo-1608231387042-66d1773070a5?w=400&q=80" },
+    { title:"Berserk",        genre:"Dark Fantasy",    plt:"Viz",        r:5.0, tags:["Dark","Philosophisch"],     yr:"Now", yt:"Wqwm7sHLfpg", img:"https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&q=80" },
+    { title:"Oshi no Ko",     genre:"Drama/Mystery",   plt:"MangaPlus",  r:4.7, tags:["Mindfuck","Traurig"],       yr:"Now", yt:"Oc6HRQHiAi0", img:"https://images.unsplash.com/photo-1534447677768-be436bb09401?w=400&q=80" },
+    { title:"Jujutsu Kaisen", genre:"Action/Supernat.",plt:"MangaPlus",  r:4.6, tags:["Action-Pur","Dark"],       yr:"End", yt:"PKmnLmM8MkI", img:"https://images.unsplash.com/photo-1555680202-c86f0e12f086?w=400&q=80" },
+    { title:"Kaiju No. 8",    genre:"Action/Sci-Fi",   plt:"MangaPlus",  r:4.5, tags:["Action-Pur","Supernatural"],yr:"Now", yt:"oUh3gT_KPzg", img:"https://images.unsplash.com/photo-1464802686167-b939a6910659?w=400&q=80" },
+  ],
+  comics:[
+    { title:"Ultimate Spider-Man",genre:"Superhero",   plt:"Marvel Unlimited",r:4.9,tags:["Action-Pur","Komödie"],yr:2024, yt:"JfVOs4VSpmA", img:"https://images.unsplash.com/photo-1635805737707-575885ab0820?w=400&q=80" },
+    { title:"Gotham by Gaslight", genre:"Noir/Thriller",plt:"DC+",       r:4.7, tags:["Dark","Thriller"],         yr:"Classic",yt:"DkaSo50_Yas",img:"https://images.unsplash.com/photo-1531259683007-016a7b628fc3?w=400&q=80" },
+    { title:"Saga",           genre:"Sci-Fi/Drama",    plt:"Image Comics",r:4.9, tags:["Philosophisch","Traurig"],yr:"Now", yt:"jH2JC3EPfqg", img:"https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=400&q=80" },
+    { title:"Invincible",     genre:"Superhero/Drama", plt:"Image Comics",r:4.8, tags:["Action-Pur","Gänsehaut"],yr:"End", yt:"m9oJiMYO4Ks", img:"https://images.unsplash.com/photo-1464802686167-b939a6910659?w=400&q=80" },
+    { title:"East of West",   genre:"Western/Sci-Fi",  plt:"Image Comics",r:4.6, tags:["Dark","Philosophisch"],   yr:"End", yt:"placeholder",  img:"https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&q=80" },
+  ],
+  cartoons:[
+    { title:"Arcane S2",      genre:"Action/Drama",    plt:"Netflix",    r:4.9, tags:["Dark","Gänsehaut"],         yr:2024, yt:"gHGNGMfXSMI", img:"https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=400&q=80" },
+    { title:"Hazbin Hotel S2",genre:"Musical/Comedy",  plt:"Prime",      r:4.6, tags:["Komödie","Dark"],           yr:2025, yt:"yFgCDRDFGLo", img:"https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=400&q=80" },
+    { title:"The Owl House",  genre:"Fantasy/Advent.", plt:"Disney+",    r:4.8, tags:["Supernatural","Romance"],   yr:"End", yt:"NPzL-F6uBNQ", img:"https://images.unsplash.com/photo-1474552226712-ac0f0961a954?w=400&q=80" },
+    { title:"Rick & Morty S7",genre:"Sci-Fi/Comedy",   plt:"Netflix",    r:4.5, tags:["Mindfuck","Komödie"],       yr:2023, yt:"snDHijF-468", img:"https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?w=400&q=80" },
+    { title:"X-Men '97",      genre:"Superhero/Action",plt:"Disney+",    r:4.9, tags:["Action-Pur","Gänsehaut"],  yr:2024, yt:"8V_B2k0CXL8", img:"https://images.unsplash.com/photo-1535016120720-40c646be5580?w=400&q=80" },
+  ],
+};
+
+// ─── SYSTEM PROMPT BUILDER ────────────────────────────────────────────────────
+function buildSystem(catId, watchlist, history, userName, memory, lang) {
+  const cat = CATS.find(c => c.id === catId);
+  const isDE = lang === "de";
+  const map = {
+    filme:    isDE ? `Du bist ${cat.bot}, eine begeisterte Filmexpertin. Empfiehl Filme, erkenne Crossovers, nenne Plattformen. Nie Spoiler.` : `You are ${cat.bot}, a passionate film expert. Recommend movies, spot crossovers, mention platforms. No spoilers.`,
+    serien:   isDE ? `Du bist ${cat.bot}, dein smarter Serien-Guide (nur westliche Serien, kein Anime). Keine Spoiler.` : `You are ${cat.bot}, your smart series guide (western TV only, no anime). No spoilers.`,
+    anime:    isDE ? `Du bist ${cat.bot}, ein total begeistertes Otaku-Oracle. Empfiehl Anime, erkenne Crossovers, nenne Plattformen. Keine Spoiler! Otaku-Energie!` : `You are ${cat.bot}, an enthusiastic otaku oracle. Recommend anime, spot crossovers, mention platforms. No spoilers! Otaku energy!`,
+    manga:    isDE ? `Du bist ${cat.bot}, die weise Manga-Meisterin. Empfiehl Manga, nenne Leseplattformen. Keine Spoiler.` : `You are ${cat.bot}, the wise manga master. Recommend manga, mention reading platforms. No spoilers.`,
+    comics:   isDE ? `Du bist ${cat.bot}, der kenntnisreiche Comic-Kenner (Marvel, DC, Image). Empfiehl Runs. Keine Spoiler.` : `You are ${cat.bot}, the knowledgeable comic expert (Marvel, DC, Image). Recommend runs. No spoilers.`,
+    cartoons: isDE ? `Du bist ${cat.bot}, die kreative Cartoon-Fee. Empfiehl westliche Cartoons. Keine Spoiler.` : `You are ${cat.bot}, the creative cartoon fairy. Recommend western cartoons. No spoilers.`,
+  };
+  let p = map[catId] || map.filme;
+  if (userName) p += isDE ? ` Nutzer: ${userName}.` : ` User: ${userName}.`;
+  if (memory?.enabled) {
+    if (memory.likes?.length)    p += isDE ? ` Mag: ${memory.likes.join(", ")}.` : ` Likes: ${memory.likes.join(", ")}.`;
+    if (memory.dislikes?.length) p += isDE ? ` Mag nicht: ${memory.dislikes.join(", ")}.` : ` Dislikes: ${memory.dislikes.join(", ")}.`;
+  }
+  if (watchlist?.length) p += isDE ? ` Watchlist: ${watchlist.map(i=>i.title).join(", ")}. Nicht nochmal empfehlen.` : ` Watchlist: ${watchlist.map(i=>i.title).join(", ")}. Don't recommend these again.`;
+  if (history?.length)   p += isDE ? ` Zuletzt gesucht: ${history.slice(-4).join(", ")}.` : ` Recent searches: ${history.slice(-4).join(", ")}.`;
+  p += isDE
+    ? " Antworte IMMER auf Deutsch. 3-4 Sätze max. Nenne immer die Streaming-Plattform. Zeig Enthusiasmus!"
+    : " Always reply in English. Max 3-4 sentences. Always mention the streaming platform. Show enthusiasm!";
+  return p;
+}
+
+// ─── SMALL ATOMS ─────────────────────────────────────────────────────────────
+const TagBadge = ({ tag }) => {
+  const c = TAG_C[tag] || "#666";
+  return <span style={{ background:c+"1a", border:`1px solid ${c}44`, color:c, fontSize:9, fontWeight:700, padding:"2px 7px", borderRadius:20, whiteSpace:"nowrap" }}>{tag}</span>;
+};
+const PlatBadge = ({ p }) => (
+  <span style={{ background:PLT_C[p]||"#333", color:"#fff", fontSize:8, fontWeight:800, padding:"2px 7px", borderRadius:4, letterSpacing:0.8, fontFamily:"monospace", whiteSpace:"nowrap" }}>{p}</span>
+);
+const Stars = ({ r }) => (
+  <span style={{ fontSize:10, color:"#ffdd00" }}>
+    {"★".repeat(Math.floor(r))}{"☆".repeat(5-Math.floor(r))}
+    <span style={{ color:"#666", marginLeft:3, fontSize:9 }}>{r}</span>
+  </span>
+);
+
+// ─── CONTENT CARD ─────────────────────────────────────────────────────────────
+function Card({ item, clr, onAdd, inList, th }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <div
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{ borderRadius:14, overflow:"hidden", cursor:"pointer", transition:"transform .3s,box-shadow .3s", transform:hov?"translateY(-8px) scale(1.03)":"none", boxShadow:hov?`0 24px 60px ${clr}33,0 4px 20px #0004`:"0 2px 12px #0002", background:th.card, border:`1px solid ${hov?clr+"55":th.border}`, flex:"0 0 auto", width:158 }}
+    >
+      <div style={{ position:"relative" }}>
+        <img src={item.img} alt={item.title} style={{ width:"100%", height:225, objectFit:"cover", display:"block" }}/>
+        <div style={{ position:"absolute", inset:0, background:"linear-gradient(to top,#0a0a1af8 36%,transparent 62%)" }}/>
+        {hov && (
+          <a href={`https://www.youtube.com/watch?v=${item.yt}`} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()} style={{ position:"absolute", top:"50%", left:"50%", transform:"translate(-50%,-60%)", background:"#000b", border:"2px solid #fff5", borderRadius:"50%", width:44, height:44, display:"flex", alignItems:"center", justifyContent:"center" }}>
+            <Icon name="play" size={17} color="#fff"/>
+          </a>
+        )}
+        <button onClick={e=>{e.stopPropagation();onAdd(item);}} style={{ position:"absolute", top:8, right:8, background:inList?"#ff2d7899":"#000b", border:"1px solid #fff3", borderRadius:8, width:28, height:28, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+          <Icon name={inList?"heart":"plus"} size={13} color="#fff"/>
+        </button>
+        <div style={{ position:"absolute", bottom:0, left:0, right:0, padding:"8px 9px 7px" }}>
+          <div style={{ fontFamily:"'Bebas Neue',sans-serif", fontSize:15, color:"#fff", lineHeight:1.1, marginBottom:2 }}>{item.title}</div>
+          <div style={{ fontSize:9, color:"#bbb", marginBottom:4 }}>{item.genre} · {item.yr}</div>
+          <div style={{ display:"flex", gap:3, flexWrap:"wrap", marginBottom:4 }}>{item.tags.slice(0,2).map(t=><TagBadge key={t} tag={t}/>)}</div>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}><PlatBadge p={item.plt}/><Stars r={item.r}/></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── AD BANNER ────────────────────────────────────────────────────────────────
+function AdBanner({ clr="#ff2d78", th, size="wide", label="" }) {
+  return (
+    <div style={{ margin:"22px 0", borderRadius:14, background:th.bg2, border:`2px dashed ${clr}33`, overflow:"hidden", position:"relative", minHeight:size==="tall"?160:undefined }}>
+      <div style={{ padding: size==="tall"?"30px 20px":"14px 18px", display:"flex", flexDirection:size==="tall"?"column":"row", alignItems:"center", justifyContent:"space-between", gap:10, flexWrap:"wrap" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+          <span style={{ fontSize:8, color:th.text3, border:`1px solid ${th.border2}`, padding:"2px 7px", borderRadius:4, letterSpacing:1, fontWeight:700, flexShrink:0 }}>AD</span>
+          <div>
+            <div style={{ fontSize:size==="tall"?15:12, fontWeight:700, color:th.text }}>{label || "Werbeplatz verfügbar"}</div>
+            <div style={{ fontSize:10, color:th.text3 }}>ads@screenbuddy.app · Buche deinen Slot</div>
+          </div>
+        </div>
+        <div style={{ background:clr+"22", border:`1px solid ${clr}44`, borderRadius:8, padding:"8px 16px", cursor:"pointer" }}>
+          <span style={{ fontSize:11, fontWeight:800, color:clr }}>BUCHEN</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── SPOTLIGHT 5 ──────────────────────────────────────────────────────────────
+function Spotlight({ items, clr, watchlist, onAdd, th, t }) {
+  const sorted = [...items].sort((a,b) => b.r - a.r);
+  const best = sorted[0];
+  const sides = sorted.slice(1, 5);
+
+  const SmCard = ({ item }) => (
+    <div style={{ borderRadius:10, overflow:"hidden", background:th.bg2, border:`1px solid ${th.border}`, position:"relative", flex:1, minHeight:135 }}>
+      <img src={item.img} alt={item.title} style={{ width:"100%", height:"100%", objectFit:"cover", display:"block" }}/>
+      <div style={{ position:"absolute", inset:0, background:"linear-gradient(to top,#0a0a1af5 40%,transparent 70%)" }}/>
+      <button onClick={()=>onAdd(item)} style={{ position:"absolute", top:5, right:5, background:"#000b", border:"1px solid #fff2", borderRadius:6, width:22, height:22, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+        <Icon name={watchlist.find(w=>w.title===item.title)?"heart":"plus"} size={10} color="#fff"/>
+      </button>
+      <div style={{ position:"absolute", bottom:0, left:0, right:0, padding:"7px 8px 6px" }}>
+        <div style={{ fontSize:10, fontWeight:700, color:"#fff", marginBottom:2 }}>{item.title}</div>
+        <div style={{ display:"flex", gap:3, alignItems:"center" }}><PlatBadge p={item.plt}/><Stars r={item.r}/></div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ marginBottom:36 }}>
+      <div style={{ fontSize:10, color:th.text3, letterSpacing:3, fontWeight:700, marginBottom:12 }}>{t.recommendations.toUpperCase()}</div>
+      <div style={{ display:"flex", gap:10, alignItems:"stretch", minHeight:290 }}>
+        <div style={{ display:"flex", flexDirection:"column", gap:10, flex:1 }}>{sides.slice(0,2).map(i=><SmCard key={i.title} item={i}/>)}</div>
+        <div style={{ flex:1.55, borderRadius:14, overflow:"hidden", background:th.bg2, border:`2px solid ${clr}55`, position:"relative", boxShadow:`0 0 40px ${clr}28` }}>
+          <img src={best.img} alt={best.title} style={{ width:"100%", height:"100%", objectFit:"cover", display:"block" }}/>
+          <div style={{ position:"absolute", inset:0, background:"linear-gradient(to top,#0a0a1af8 40%,transparent 65%)" }}/>
+          <div style={{ position:"absolute", top:10, left:10, background:clr, color:"#000", fontSize:9, fontWeight:800, padding:"3px 9px", borderRadius:6, letterSpacing:1 }}>{t.bestPick.toUpperCase()}</div>
+          <button onClick={()=>onAdd(best)} style={{ position:"absolute", top:10, right:10, background:watchlist.find(w=>w.title===best.title)?"#ff2d7899":"#000b", border:"1px solid #fff3", borderRadius:9, width:30, height:30, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+            <Icon name={watchlist.find(w=>w.title===best.title)?"heart":"plus"} size={14} color="#fff"/>
+          </button>
+          <div style={{ position:"absolute", bottom:0, left:0, right:0, padding:"14px 12px 11px" }}>
+            <div style={{ fontFamily:"'Bebas Neue',sans-serif", fontSize:22, color:"#fff", lineHeight:1 }}>{best.title}</div>
+            <div style={{ fontSize:10, color:"#bbb", margin:"3px 0 7px" }}>{best.genre} · {best.yr}</div>
+            <div style={{ display:"flex", gap:4, flexWrap:"wrap", marginBottom:8 }}>{best.tags.map(tg=><TagBadge key={tg} tag={tg}/>)}</div>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:6 }}>
+              <PlatBadge p={best.plt}/>
+              <div style={{ display:"flex", gap:7, alignItems:"center" }}>
+                <Stars r={best.r}/>
+                <a href={`https://www.youtube.com/watch?v=${best.yt}`} target="_blank" rel="noreferrer" style={{ background:clr+"22", border:`1px solid ${clr}55`, color:clr, fontSize:10, padding:"4px 10px", borderRadius:6, textDecoration:"none", display:"inline-flex", alignItems:"center", gap:4 }}>
+                  <Icon name="play" size={10} color={clr}/>{t.trailer}
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style={{ display:"flex", flexDirection:"column", gap:10, flex:1 }}>{sides.slice(2,4).map(i=><SmCard key={i.title} item={i}/>)}</div>
+      </div>
+    </div>
+  );
+}
+
+// ─── VISION UPLOAD ────────────────────────────────────────────────────────────
+function VisionBtn({ cat, onResult, th }) {
+  const [loading, setLoading] = useState(false);
+  const ref = useRef(null);
+  const handle = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      const b64 = ev.target.result.split(",")[1];
+      setLoading(true);
+      try {
+        const res = await fetch("https://api.anthropic.com/v1/messages", {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body: JSON.stringify({ model:"claude-sonnet-4-20250514", max_tokens:600,
+            system:"Du bist ein Entertainment-Experte. Erkenne Serie, Film, Anime oder Manga im Bild. Nenne Titel, Plattform, kurze Beschreibung (spoilerfrei). Auf Deutsch, enthusiastisch.",
+            messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:file.type,data:b64}},{type:"text",text:"Was ist das?"}]}]
+          }),
+        });
+        const d = await res.json();
+        onResult("📸 " + (d.content?.map(b=>b.text||"").join("") || "Konnte nicht erkennen."));
+      } catch { onResult("Fehler beim Bild-Upload."); }
+      setLoading(false);
+    };
+    reader.readAsDataURL(file);
+  };
+  return (
+    <>
+      <input type="file" accept="image/*" ref={ref} onChange={handle} style={{ display:"none" }}/>
+      <button onClick={()=>ref.current?.click()} style={{ background:th.bg3, border:`1px solid ${cat.clr}33`, borderRadius:8, padding:"6px 12px", color:cat.clr, fontSize:10, fontWeight:700, cursor:"pointer", display:"flex", alignItems:"center", gap:5 }}>
+        <Icon name="camera" size={13} color={cat.clr}/>{loading?"…":"Bild"}
+      </button>
+    </>
+  );
+}
+
+// ─── AI CHAT ──────────────────────────────────────────────────────────────────
+function AIChat({ cat, watchlist, history, userName, memory, onMemoryUpdate, isPremium, onUpgrade, th, t, lang }) {
+  const sys = buildSystem(cat.id, watchlist, history, userName, memory, lang);
+  const greet = () => {
+    let g = `${cat.bot} ${lang==="de"?"ist online":"is online"} 👋`;
+    if (userName) g += ` — hey **${userName}**!`;
+    if (memory?.enabled && memory.likes?.length) g += ` ${lang==="de"?`Ich weiß du magst ${memory.likes.slice(0,2).join(" & ")}.`:`I know you like ${memory.likes.slice(0,2).join(" & ")}.`}`;
+    if (watchlist.length > 0) g += ` ${lang==="de"?`Du hast ${watchlist.length} Titel auf der Watchlist.`:`You have ${watchlist.length} titles in your watchlist.`}`;
+    g += lang==="de"?" Was suchst du heute?":" What are you looking for today?";
+    return g;
+  };
+
+  const [msgs, setMsgs] = useState([{ role:"ai", text: greet() }]);
+  const [input, setInput] = useState("");
+  const [typing, setTyping] = useState(false);
+  const [showMem, setShowMem] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => { setMsgs([{role:"ai",text:greet()}]); }, [cat.id, lang]);
+  useEffect(() => { if(ref.current) ref.current.scrollTop=ref.current.scrollHeight; }, [msgs,typing]);
+
+  const send = async (override=null) => {
+    const msg = (override||input).trim();
+    if (!msg) return;
+    setInput(""); setTyping(true);
+    setMsgs(m => [...m,{role:"user",text:msg}]);
+    try {
+      const conv = msgs.filter(m=>m.role==="user").map(m=>({role:"user",content:m.text}));
+      conv.push({role:"user",content:msg});
+      const res = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,system:sys,messages:conv})});
+      const d = await res.json();
+      setMsgs(m=>[...m,{role:"ai",text:d.content?.map(b=>b.text||"").join("")||"Fehler!"}]);
+    } catch { setMsgs(m=>[...m,{role:"ai",text:"Netzwerkfehler 😅"}]); }
+    setTyping(false);
+  };
+
+  const suggestions = [
+    watchlist.length>0?(lang==="de"?`Was passt zu ${watchlist[0].title}?`:`What's similar to ${watchlist[0].title}?`):(lang==="de"?"Was ist trending?":"What's trending?"),
+    lang==="de"?"Crossover-Tipp":"Crossover pick",
+    lang==="de"?"Spoilerfreie Erklärung":"Spoiler-free summary",
+    lang==="de"?"Wo streamen?":"Where to stream?",
+  ];
+
+  return (
+    <div style={{ background:th.bg2, border:`1px solid ${cat.clr}28`, borderRadius:18, overflow:"hidden" }}>
+      {/* Header */}
+      <div style={{ padding:"12px 16px", borderBottom:`1px solid ${cat.clr}18`, background:cat.clr+"0a", display:"flex", alignItems:"center", gap:12 }}>
+        <Mascot color={cat.clr} size={52} wobble={false} variant={cat.v}/>
+        <div style={{ flex:1 }}>
+          <div style={{ fontSize:15, fontWeight:800, color:cat.clr }}>{cat.bot}</div>
+          <div style={{ fontSize:9, color:th.text3 }}>{lang==="de"?cat.tDe:cat.tEn}</div>
+        </div>
+        <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+          {memory?.enabled && (
+            <div style={{ background:"#9b30ff22", border:"1px solid #9b30ff44", borderRadius:20, padding:"3px 8px", fontSize:9, color:"#9b30ff", fontWeight:700, display:"flex", alignItems:"center", gap:4 }}>
+              <Icon name="brain" size={10} color="#9b30ff"/>{t.memoryOn}
+            </div>
+          )}
+          <button onClick={()=>setShowMem(true)} style={{ background:"transparent", border:`1px solid #9b30ff33`, borderRadius:8, width:30, height:30, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+            <Icon name="brain" size={14} color="#9b30ff"/>
+          </button>
+          <div style={{ display:"flex", alignItems:"center", gap:4 }}>
+            <div style={{ width:7,height:7,borderRadius:"50%",background:"#00ff88",boxShadow:"0 0 6px #00ff88" }}/>
+            <span style={{ fontSize:10, color:th.text3 }}>{t.online}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <div ref={ref} style={{ height:270, overflowY:"auto", padding:"14px 16px", display:"flex", flexDirection:"column", gap:10 }}>
+        {msgs.map((m,i)=>(
+          <div key={i} style={{ display:"flex", justifyContent:m.role==="user"?"flex-end":"flex-start", gap:8, alignItems:"flex-end" }}>
+            {m.role==="ai" && (
+              <div style={{ width:28,height:28,borderRadius:9,background:`linear-gradient(135deg,${cat.clr},${cat.acc})`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0 }}>
+                <Icon name={cat.icon} size={13} color="#fff"/>
+              </div>
+            )}
+            <div style={{ maxWidth:"78%", background:m.role==="user"?cat.clr+"18":th.bg3, border:`1px solid ${m.role==="user"?cat.clr+"33":th.border}`, borderRadius:m.role==="user"?"14px 14px 4px 14px":"14px 14px 14px 4px", padding:"9px 13px", fontSize:12, lineHeight:1.7, color:th.text }}>
+              {m.text.replace(/\*\*(.*?)\*\*/g,"$1")}
+            </div>
+          </div>
+        ))}
+        {typing && (
+          <div style={{ display:"flex", gap:8, alignItems:"flex-end" }}>
+            <div style={{ width:28,height:28,borderRadius:9,background:`linear-gradient(135deg,${cat.clr},${cat.acc})`,display:"flex",alignItems:"center",justifyContent:"center" }}>
+              <Icon name={cat.icon} size={13} color="#fff"/>
+            </div>
+            <div style={{ background:th.bg3, border:`1px solid ${th.border}`, borderRadius:"14px 14px 14px 4px", padding:"12px 15px", display:"flex", gap:4 }}>
+              {[0,1,2].map(j=><div key={j} style={{ width:6,height:6,borderRadius:"50%",background:cat.clr,animation:"blink 1s infinite",animationDelay:`${j*0.2}s` }}/>)}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Suggestions */}
+      <div style={{ padding:"6px 14px 0", display:"flex", gap:6, overflowX:"auto" }}>
+        {suggestions.map(s=>(
+          <button key={s} onClick={()=>send(s)} style={{ background:"transparent", border:`1px solid ${cat.clr}28`, color:cat.clr+"cc", fontSize:9, padding:"4px 10px", borderRadius:20, cursor:"pointer", whiteSpace:"nowrap", flexShrink:0 }}>{s}</button>
+        ))}
+      </div>
+
+      {/* Tools + Input */}
+      <div style={{ padding:"10px 14px", borderTop:`1px solid ${cat.clr}15` }}>
+        <div style={{ display:"flex", gap:8, alignItems:"center", marginBottom:8 }}>
+          {/* Mic */}
+          <button onClick={()=>!isPremium&&onUpgrade()} title={t.premiumOnly} style={{ background:th.bg3, border:`1px solid ${isPremium?"#9b30ff44":th.border}`, borderRadius:8, width:32,height:32, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", filter:isPremium?"none":"grayscale(1) opacity(.45)" }}>
+            <Icon name="mic" size={14} color={isPremium?"#9b30ff":th.text3}/>
+          </button>
+          {/* Vision */}
+          {isPremium ? <VisionBtn cat={cat} onResult={r=>setMsgs(m=>[...m,{role:"ai",text:r}])} th={th}/> : (
+            <button onClick={onUpgrade} title={t.premiumOnly} style={{ background:th.bg3, border:`1px solid ${th.border}`, borderRadius:8, width:32,height:32, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", filter:"grayscale(1) opacity(.45)" }}>
+              <Icon name="camera" size={14} color={th.text3}/>
+            </button>
+          )}
+          {/* Video */}
+          <button onClick={()=>!isPremium&&onUpgrade()} title={t.premiumOnly} style={{ background:th.bg3, border:`1px solid ${isPremium?"#00c8ff44":th.border}`, borderRadius:8, width:32,height:32, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", filter:isPremium?"none":"grayscale(1) opacity(.45)" }}>
+            <Icon name="video" size={14} color={isPremium?"#00c8ff":th.text3}/>
+          </button>
+          {!isPremium && <span style={{ fontSize:9, color:"#ffdd00", display:"flex", alignItems:"center", gap:4 }}><Icon name="crown" size={10} color="#ffdd00"/>{t.premiumOnly}</span>}
+        </div>
+        <div style={{ display:"flex", gap:8 }}>
+          <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&send()} placeholder={`${t.typeHere||"Frag"} ${cat.bot}…`} style={{ flex:1, background:th.input, border:`1px solid ${cat.clr}28`, borderRadius:10, color:th.text, fontSize:12, padding:"9px 12px", outline:"none", fontFamily:"inherit" }}/>
+          <button onClick={()=>send()} style={{ background:`linear-gradient(135deg,${cat.clr},${cat.acc})`, border:"none", borderRadius:10, width:38, height:38, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+            <Icon name="send" size={14} color="#000"/>
+          </button>
+        </div>
+      </div>
+
+      {/* Memory Panel */}
+      {showMem && <MemoryPanel memory={memory} onUpdate={m=>{onMemoryUpdate(m);setShowMem(false);}} onClose={()=>setShowMem(false)} th={th} t={t}/>}
+    </div>
+  );
+}
+
+// ─── MEMORY PANEL ─────────────────────────────────────────────────────────────
+function MemoryPanel({ memory, onUpdate, onClose, th, t }) {
+  const [like, setLike] = useState("");
+  const [dis, setDis] = useState("");
+  const addLike = () => { if (!like.trim()) return; onUpdate({...memory, likes:[...(memory.likes||[]),like.trim()]}); setLike(""); };
+  const addDis  = () => { if (!dis.trim())  return; onUpdate({...memory, dislikes:[...(memory.dislikes||[]),dis.trim()]}); setDis(""); };
+  return (
+    <div style={{ position:"fixed", inset:0, background:"#000d", zIndex:997, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }} onClick={onClose}>
+      <div style={{ background:th.bg2, border:`1px solid ${th.border2}`, borderRadius:20, padding:24, width:"100%", maxWidth:380 }} onClick={e=>e.stopPropagation()}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:20 }}>
+          <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+            <Icon name="brain" size={18} color="#9b30ff"/>
+            <span style={{ fontFamily:"'Bebas Neue',sans-serif", fontSize:20, letterSpacing:2, color:th.text }}>{t.memoryTitle.toUpperCase()}</span>
+          </div>
+          <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+            <button onClick={()=>onUpdate({...memory,enabled:!memory.enabled})} style={{ background:memory.enabled?"#9b30ff22":th.bg3, border:`1px solid ${memory.enabled?"#9b30ff":th.border}`, color:memory.enabled?"#9b30ff":th.text3, fontSize:10, fontWeight:700, padding:"4px 12px", borderRadius:20, cursor:"pointer" }}>
+              {memory.enabled ? t.memoryOn : t.memoryOff}
+            </button>
+            <button onClick={onClose} style={{ background:"transparent", border:"none", cursor:"pointer" }}><Icon name="x" size={18} color={th.text3}/></button>
+          </div>
+        </div>
+        {/* Likes */}
+        <div style={{ marginBottom:16 }}>
+          <div style={{ fontSize:11, color:"#9b30ff", fontWeight:700, letterSpacing:1, marginBottom:8 }}>✓ MAG ICH</div>
+          <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:8 }}>
+            {(memory.likes||[]).map((l,i)=>(
+              <span key={i} style={{ background:"#9b30ff22", border:"1px solid #9b30ff44", color:"#9b30ff", fontSize:10, padding:"3px 10px", borderRadius:20, display:"inline-flex", alignItems:"center", gap:5 }}>
+                {l}
+                <button onClick={()=>onUpdate({...memory,likes:memory.likes.filter((_,j)=>j!==i)})} style={{ background:"transparent", border:"none", color:"#9b30ff88", cursor:"pointer", padding:0 }}>×</button>
+              </span>
+            ))}
+          </div>
+          <div style={{ display:"flex", gap:8 }}>
+            <input value={like} onChange={e=>setLike(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addLike()} placeholder="z.B. Action, Mystery…" style={{ flex:1, background:th.input, border:`1px solid ${th.border}`, borderRadius:10, color:th.text, fontSize:12, padding:"9px 12px", outline:"none", fontFamily:"inherit" }}/>
+            <button onClick={addLike} style={{ background:"#9b30ff", border:"none", borderRadius:10, width:36,height:36, cursor:"pointer", color:"#fff", fontSize:18, flexShrink:0 }}>+</button>
+          </div>
+        </div>
+        {/* Dislikes */}
+        <div>
+          <div style={{ fontSize:11, color:"#ff2d78", fontWeight:700, letterSpacing:1, marginBottom:8 }}>✗ MAG ICH NICHT</div>
+          <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:8 }}>
+            {(memory.dislikes||[]).map((d,i)=>(
+              <span key={i} style={{ background:"#ff2d7822", border:"1px solid #ff2d7844", color:"#ff2d78", fontSize:10, padding:"3px 10px", borderRadius:20, display:"inline-flex", alignItems:"center", gap:5 }}>
+                {d}
+                <button onClick={()=>onUpdate({...memory,dislikes:memory.dislikes.filter((_,j)=>j!==i)})} style={{ background:"transparent", border:"none", color:"#ff2d7888", cursor:"pointer", padding:0 }}>×</button>
+              </span>
+            ))}
+          </div>
+          <div style={{ display:"flex", gap:8 }}>
+            <input value={dis} onChange={e=>setDis(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addDis()} placeholder="z.B. Horror, Gore…" style={{ flex:1, background:th.input, border:`1px solid ${th.border}`, borderRadius:10, color:th.text, fontSize:12, padding:"9px 12px", outline:"none", fontFamily:"inherit" }}/>
+            <button onClick={addDis} style={{ background:"#ff2d78", border:"none", borderRadius:10, width:36,height:36, cursor:"pointer", color:"#fff", fontSize:18, flexShrink:0 }}>+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── PREMIUM MODAL ────────────────────────────────────────────────────────────
+function PremiumModal({ onClose, onUpgrade, th, t }) {
+  const featureIcons = ["crown","mic","camera","video"];
+  return (
+    <div style={{ position:"fixed", inset:0, background:"#000e", zIndex:999, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }} onClick={onClose}>
+      <div style={{ background:th.bg2, border:"1px solid #ffdd0033", borderRadius:22, padding:28, width:"100%", maxWidth:400 }} onClick={e=>e.stopPropagation()}>
+        <div style={{ textAlign:"center", marginBottom:22 }}>
+          <div style={{ fontSize:40, marginBottom:6 }}>👑</div>
+          <div style={{ fontFamily:"'Bebas Neue',sans-serif", fontSize:26, letterSpacing:3, background:"linear-gradient(90deg,#ffdd00,#ff6b00)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>{t.premiumTitle.toUpperCase()}</div>
+          <div style={{ fontSize:13, color:th.text3, marginTop:4 }}>3,99€ / Monat</div>
+        </div>
+        <div style={{ display:"flex", flexDirection:"column", gap:10, marginBottom:22 }}>
+          {t.premiumFeatures.map((f,i)=>(
+            <div key={f} style={{ display:"flex", alignItems:"center", gap:12, background:th.bg3, borderRadius:12, padding:"12px 14px" }}>
+              <div style={{ width:36,height:36,borderRadius:10,background:"linear-gradient(135deg,#ffdd00,#ff6b00)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0 }}>
+                <Icon name={featureIcons[i]} size={18} color="#000"/>
+              </div>
+              <div style={{ fontSize:13, fontWeight:700, color:th.text }}>{f}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+          <button onClick={()=>{onUpgrade();onClose();}} style={{ background:"linear-gradient(135deg,#ffdd00,#ff6b00)", border:"none", borderRadius:12, color:"#000", fontSize:14, fontWeight:800, padding:"14px", cursor:"pointer" }}>Kreditkarte — 3,99€/Mo</button>
+          <button onClick={()=>{onUpgrade();onClose();}} style={{ background:"#003087", border:"none", borderRadius:12, color:"#fff", fontSize:14, fontWeight:800, padding:"14px", cursor:"pointer" }}>PayPal — 3,99€/Mo</button>
+          <button onClick={()=>{onUpgrade();onClose();}} style={{ background:"#000", border:"1px solid #333", borderRadius:12, color:"#fff", fontSize:14, fontWeight:800, padding:"14px", cursor:"pointer" }}>Apple Pay — 3,99€/Mo</button>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:th.text3, fontSize:11, cursor:"pointer", marginTop:4 }}>Abbrechen</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── AUTH MODAL ───────────────────────────────────────────────────────────────
+function AuthModal({ onClose, onLogin, th, t }) {
+  const [mode, setMode] = useState("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const inp = { width:"100%", background:th.input, border:`1px solid ${th.border}`, borderRadius:10, color:th.text, fontSize:13, padding:"11px 14px", outline:"none", fontFamily:"inherit", marginBottom:10, boxSizing:"border-box" };
+  return (
+    <div style={{ position:"fixed", inset:0, background:"#000d", zIndex:999, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }} onClick={onClose}>
+      <div style={{ background:th.bg2, border:`1px solid ${th.border2}`, borderRadius:20, padding:28, width:"100%", maxWidth:360 }} onClick={e=>e.stopPropagation()}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:22 }}>
+          <div style={{ fontFamily:"'Bebas Neue',sans-serif", fontSize:22, letterSpacing:3, background:"linear-gradient(90deg,#ff2d78,#00c8ff)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>SCREENBUDDY</div>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", cursor:"pointer" }}><Icon name="x" size={20} color={th.text3}/></button>
+        </div>
+        <div style={{ display:"flex", background:th.bg3, borderRadius:10, padding:3, marginBottom:20 }}>
+          {["login","register"].map(m=>(
+            <button key={m} onClick={()=>setMode(m)} style={{ flex:1, background:mode===m?th.bg2:"transparent", border:"none", color:mode===m?th.text:th.text3, padding:"8px", borderRadius:8, fontSize:11, fontWeight:700, cursor:"pointer", letterSpacing:1 }}>
+              {m==="login"?t.login:t.register}
+            </button>
+          ))}
+        </div>
+        {mode==="register" && <input value={name} onChange={e=>setName(e.target.value)} placeholder="Name" style={inp}/>}
+        <input value={email} onChange={e=>setEmail(e.target.value)} placeholder="E-Mail" style={inp}/>
+        <input value={pw} onChange={e=>setPw(e.target.value)} type="password" placeholder="Passwort" style={{...inp, marginBottom:18}}/>
+        <button onClick={()=>{ if(!email) return; onLogin({name:name||email.split("@")[0],email}); onClose(); }} style={{ width:"100%", background:"linear-gradient(135deg,#ff2d78,#9b30ff)", border:"none", borderRadius:12, color:"#fff", fontSize:13, fontWeight:800, padding:"13px", cursor:"pointer" }}>
+          {mode==="login"?t.login:t.register}
+        </button>
+        <div style={{ textAlign:"center", margin:"14px 0 10px", fontSize:11, color:th.text3 }}>— oder —</div>
+        <div style={{ display:"flex", gap:8 }}>
+          {["Google","Apple"].map(p=>(
+            <button key={p} onClick={()=>{ onLogin({name:p,email:p.toLowerCase()+"@sb.com"}); onClose(); }} style={{ flex:1, background:th.bg3, border:`1px solid ${th.border}`, borderRadius:10, color:th.text, fontSize:12, padding:"9px", cursor:"pointer" }}>{p}</button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── WATCHLIST PANEL ──────────────────────────────────────────────────────────
+function WLPanel({ items, onRemove, onClose, th, t }) {
+  return (
+    <div style={{ position:"fixed", inset:0, background:"#000d", zIndex:998, display:"flex", justifyContent:"flex-end" }} onClick={onClose}>
+      <div style={{ background:th.bg2, borderLeft:`1px solid ${th.border}`, width:"min(330px,100vw)", height:"100%", overflowY:"auto", padding:18 }} onClick={e=>e.stopPropagation()}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:18 }}>
+          <span style={{ fontSize:12, fontWeight:700, color:th.text, letterSpacing:2 }}>{t.watchlist.toUpperCase()} · {items.length}</span>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", cursor:"pointer" }}><Icon name="x" size={20} color={th.text3}/></button>
+        </div>
+        {items.length === 0
+          ? <div style={{ color:th.text3, fontSize:13, textAlign:"center", marginTop:60 }}>Noch leer — klick + auf einer Karte</div>
+          : items.map(item=>(
+            <div key={item.title} style={{ display:"flex", gap:11, alignItems:"center", padding:"10px 0", borderBottom:`1px solid ${th.border}` }}>
+              <img src={item.img} alt={item.title} style={{ width:46, height:64, objectFit:"cover", borderRadius:7, flexShrink:0 }}/>
+              <div style={{ flex:1, minWidth:0 }}>
+                <div style={{ fontSize:12, fontWeight:700, color:th.text, marginBottom:3 }}>{item.title}</div>
+                <div style={{ fontSize:9, color:th.text3, marginBottom:4 }}>{item.genre}</div>
+                <PlatBadge p={item.plt}/>
+              </div>
+              <button onClick={()=>onRemove(item)} style={{ background:"transparent", border:"none", cursor:"pointer" }}><Icon name="x" size={16} color={th.text3}/></button>
+            </div>
+          ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── POPUP AD ─────────────────────────────────────────────────────────────────
+function PopupAd({ onClose, onUpgrade, th }) {
+  return (
+    <div style={{ position:"fixed", inset:0, background:"#000c", zIndex:500, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }} onClick={onClose}>
+      <div style={{ background:th.bg2, border:"2px solid #ff2d7844", borderRadius:20, padding:28, maxWidth:340, width:"100%", textAlign:"center" }} onClick={e=>e.stopPropagation()}>
+        <div style={{ fontSize:9, color:th.text3, letterSpacing:2, marginBottom:10 }}>WERBUNG</div>
+        <div style={{ fontSize:36, marginBottom:10 }}>🍿</div>
+        <div style={{ fontFamily:"'Bebas Neue',sans-serif", fontSize:22, color:"#ff2d78", marginBottom:8, letterSpacing:2 }}>SCREENBUDDY PREMIUM</div>
+        <div style={{ fontSize:13, color:th.text2, lineHeight:1.6, marginBottom:18 }}>Keine Werbung, Vision-Suche, Sprachmemo — nur <strong style={{ color:th.text }}>3,99€/Monat</strong></div>
+        <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
+          <button onClick={()=>{onUpgrade();onClose();}} style={{ background:"linear-gradient(135deg,#ff2d78,#9b30ff)", border:"none", borderRadius:12, color:"#fff", fontSize:13, fontWeight:800, padding:"12px", cursor:"pointer" }}>Premium freischalten</button>
+          <button onClick={onClose} style={{ background:"transparent", border:"none", color:th.text3, fontSize:11, cursor:"pointer" }}>Später</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── CATEGORY PAGE ────────────────────────────────────────────────────────────
+function CatPage({ cat, watchlist, onAdd, userName, onSelectCat, history, memory, onMemoryUpdate, isPremium, onUpgrade, th, t, lang }) {
+  const items = CONTENT[cat.id] || [];
+  return (
+    <div style={{ paddingBottom:80 }}>
+      {/* Hero banner */}
+      <div style={{ background:`linear-gradient(160deg,${cat.clr}15 0%,${th.bg} 55%)`, borderBottom:`1px solid ${cat.clr}18`, padding:"28px 16px 24px" }}>
+        <div style={{ maxWidth:920, margin:"0 auto", display:"flex", alignItems:"center", gap:20, flexWrap:"wrap" }}>
+          <Mascot color={cat.clr} size={100} wobble variant={cat.v}/>
+          <div style={{ flex:1, minWidth:200 }}>
+            <div style={{ fontSize:10, color:cat.clr, letterSpacing:3, fontWeight:700, marginBottom:4 }}>KATEGORIE</div>
+            <div style={{ fontFamily:"'Bebas Neue',sans-serif", fontSize:"clamp(28px,6vw,50px)", color:cat.clr, lineHeight:1, marginBottom:6 }}>{lang==="de"?cat.de:cat.en}</div>
+            <div style={{ fontSize:11, color:th.text3, marginBottom:14 }}>{items.length} {t.titles} · {lang==="de"?cat.tDe:cat.tEn} {cat.bot}</div>
+            <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+              {CATS.filter(c=>c.id!==cat.id).map(c=>(
+                <button key={c.id} onClick={()=>onSelectCat(c.id)} style={{ background:"transparent", border:`1px solid ${c.clr}33`, color:c.clr, fontSize:10, fontWeight:700, padding:"4px 12px", borderRadius:20, cursor:"pointer", display:"inline-flex", alignItems:"center", gap:5 }}>
+                  <Icon name={c.icon} size={11} color={c.clr}/>{lang==="de"?c.de:c.en}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ padding:"24px 14px 0", maxWidth:920, margin:"0 auto" }}>
+        {/* Ad slot top */}
+        {!isPremium && <AdBanner clr={cat.clr} th={th} label={`${lang==="de"?"Werbeplatz":"Ad Slot"} — ${lang==="de"?cat.de:cat.en}`}/>}
+
+        <div style={{ fontSize:10, color:th.text3, letterSpacing:3, fontWeight:700, marginBottom:12 }}>{t.allTitles.toUpperCase()}</div>
+        <div style={{ display:"flex", gap:12, overflowX:"auto", paddingBottom:14, marginBottom:10, WebkitOverflowScrolling:"touch" }}>
+          {items.map(item=><Card key={item.title} item={item} clr={cat.clr} onAdd={onAdd} inList={!!watchlist.find(w=>w.title===item.title)} th={th}/>)}
+        </div>
+
+        {/* Match bars */}
+        <div style={{ display:"flex", gap:8, marginBottom:32, overflowX:"auto", paddingBottom:4 }}>
+          {items.map((item,i)=>(
+            <div key={item.title} style={{ flex:"0 0 auto", background:th.bg2, border:`1px solid ${th.border}`, borderRadius:10, padding:"9px 13px", minWidth:128 }}>
+              <div style={{ fontSize:10, fontWeight:700, color:th.text, marginBottom:5 }}>{item.title}</div>
+              <div style={{ height:3, background:th.bg3, borderRadius:2, overflow:"hidden", marginBottom:4 }}>
+                <div style={{ height:"100%", width:`${76+(i*6)}%`, background:cat.clr, borderRadius:2 }}/>
+              </div>
+              <div style={{ fontSize:9, color:cat.clr, fontWeight:700 }}>{76+(i*6)}% {t.match}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Spotlight */}
+        <Spotlight items={items} clr={cat.clr} watchlist={watchlist} onAdd={onAdd} th={th} t={t}/>
+
+        {/* Ad slot middle */}
+        {!isPremium && <AdBanner clr="#9b30ff" th={th} size="tall"/>}
+
+        {/* Chat */}
+        <div style={{ fontSize:10, color:th.text3, letterSpacing:3, fontWeight:700, marginBottom:14 }}>
+          KI-CHAT — {cat.bot.toUpperCase()}
+        </div>
+        <AIChat cat={cat} watchlist={watchlist} history={history} userName={userName} memory={memory} onMemoryUpdate={onMemoryUpdate} isPremium={isPremium} onUpgrade={onUpgrade} th={th} t={t} lang={lang}/>
+
+        {/* Ad slot bottom */}
+        {!isPremium && <AdBanner clr="#00c8ff" th={th} label="Premium Banner · 728×90"/>}
+      </div>
+    </div>
+  );
+}
+
+// ─── HOME PAGE ────────────────────────────────────────────────────────────────
+function HomePage({ onSelectCat, mascotIdx, onChangeMascot, watchlist, onAdd, userName, history, setHistory, isPremium, onUpgrade, th, t, lang }) {
+  const [query, setQuery] = useState("");
+  const [reply, setReply] = useState("");
+  const [typing, setTyping] = useState(false);
+  const [sugCat, setSugCat] = useState(null);
+  const { color } = MASCOT_COLORS[mascotIdx];
+
+  const doSearch = async () => {
+    if (!query.trim()) return;
+    setHistory(h => [...h.filter(x=>x!==query), query].slice(-12));
+    setTyping(true); setReply(""); setSugCat(null);
+    const wl = watchlist.length>0?`Watchlist: ${watchlist.map(i=>i.title).join(", ")}.`:"";
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,system:`Du bist ScreenBuddy. ${wl} Antworte auf ${lang==="de"?"Deutsch":"Englisch"}, 2-3 Sätze, enthusiastisch. Empfiehl Kategorie. Format: [Antwort] 🎯 Kategorie: [Filme|Serien|Anime|Manga|Comics|Cartoons]`,messages:[{role:"user",content:query}]})});
+      const d = await res.json();
+      const text = d.content?.map(b=>b.text||"").join("")||"";
+      const m = text.match(/Kategorie:\s*(Filme|Serien|Anime|Manga|Comics|Cartoons)/i);
+      if (m) setSugCat(CATS.find(c=>c.de.toLowerCase()===m[1].toLowerCase()));
+      setReply(text.replace(/🎯\s*Kategorie:.*$/i,"").trim());
+    } catch { setReply("Netzwerkfehler 😅"); }
+    setTyping(false);
+  };
+
+  const allFlat = Object.values(CONTENT).flat();
+  const topRated = [...allFlat].sort((a,b)=>b.r-a.r).slice(0,6);
+  const trending  = allFlat.filter((_,i)=>i%2===0).slice(0,5);
+
+  const chips = watchlist.length>0
+    ? [`Was passt zu ${watchlist[0].title}?`,"Dark Thriller","Anime Einstieg","Marvel Run"]
+    : lang==="de"?["Ich liebe Breaking Bad","Dark Thriller","Anime für Einsteiger","Bester Marvel Comic"]:["I love Breaking Bad","Dark Thriller","Anime beginner","Best Marvel comic"];
+
+  return (
+    <div style={{ paddingBottom:80 }}>
+      {/* ── HERO ── */}
+      <div style={{ minHeight:"88vh", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:"50px 16px 28px", position:"relative", overflow:"hidden" }}>
+        <div style={{ position:"absolute", top:"8%", left:"50%", transform:"translateX(-50%)", width:700, height:600, borderRadius:"50%", background:"radial-gradient(ellipse,#ff2d7810,transparent 68%)", pointerEvents:"none" }}/>
+        <div style={{ position:"absolute", bottom:"10%", right:"8%", width:350, height:350, borderRadius:"50%", background:"radial-gradient(ellipse,#00c8ff08,transparent 70%)", pointerEvents:"none" }}/>
+
+        <Mascot color={color} size={178}/>
+
+        {/* Color picker */}
+        <div style={{ display:"flex", gap:9, marginTop:4, marginBottom:18 }}>
+          {MASCOT_COLORS.map((v,i)=>(
+            <button key={i} onClick={()=>onChangeMascot(i)} style={{ width:21,height:21,borderRadius:"50%",background:v.color,border:`2.5px solid ${mascotIdx===i?"#fff":"transparent"}`,cursor:"pointer",transition:"transform .2s",transform:mascotIdx===i?"scale(1.4)":"scale(1)" }}/>
+          ))}
+        </div>
+
+        <div style={{ fontFamily:"'Bebas Neue',sans-serif", fontSize:"clamp(36px,9vw,64px)", letterSpacing:6, textAlign:"center", background:"linear-gradient(90deg,#ff2d78,#fff 48%,#00c8ff)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent", lineHeight:1, marginBottom:5 }}>SCREENBUDDY</div>
+        <div style={{ fontSize:"clamp(8px,2.2vw,11px)", color:th.text3, letterSpacing:4, marginBottom:28, textAlign:"center" }}>{t.tagline}</div>
+
+        {/* Welcome chip */}
+        {(userName||watchlist.length>0) && (
+          <div style={{ background:th.bg2, border:`1px solid ${th.border}`, borderRadius:14, padding:"9px 18px", marginBottom:20, display:"flex", alignItems:"center", gap:10 }}>
+            <Icon name="sparkle" size={14} color="#ffdd00"/>
+            <span style={{ fontSize:12, color:th.text }}>
+              {userName?`${t.welcomeBack}, ${userName}! `:""}{watchlist.length>0?`${watchlist.length} ${t.titles} in Watchlist.`:""}
+            </span>
+          </div>
+        )}
+
+        {/* Search */}
+        <div style={{ width:"100%", maxWidth:520 }}>
+          <div style={{ position:"relative", marginBottom:12 }}>
+            <div style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)" }}><Icon name="search" size={16} color={th.text3}/></div>
+            <input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==="Enter"&&doSearch()} placeholder={t.search} style={{ width:"100%", background:th.bg2, border:`1px solid ${th.border}`, borderRadius:14, color:th.text, fontSize:13, padding:"14px 52px 14px 42px", outline:"none", fontFamily:"inherit", boxSizing:"border-box", boxShadow:`0 0 40px ${th===DARK?"#ff2d7810":"#9b30ff10"}` }}/>
+            <button onClick={doSearch} style={{ position:"absolute", right:8, top:"50%", transform:"translateY(-50%)", background:"linear-gradient(135deg,#ff2d78,#9b30ff)", border:"none", borderRadius:10, width:36, height:36, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>
+              <Icon name="send" size={14} color="#fff"/>
+            </button>
+          </div>
+
+          {(typing||reply) && (
+            <div style={{ background:th.bg2, border:`1px solid ${th.border}`, borderRadius:14, padding:"12px 14px", marginBottom:14, display:"flex", gap:10, alignItems:"flex-start" }}>
+              <div style={{ width:30,height:30,borderRadius:9,flexShrink:0,background:"linear-gradient(135deg,#ff2d78,#9b30ff)",display:"flex",alignItems:"center",justifyContent:"center" }}>
+                <Icon name="film" size={14} color="#fff"/>
+              </div>
+              <div style={{ flex:1 }}>
+                {typing
+                  ? <div style={{ display:"flex", gap:4, padding:"6px 0" }}>{[0,1,2].map(j=><div key={j} style={{ width:7,height:7,borderRadius:"50%",background:"#ff2d78",animation:"blink 1s infinite",animationDelay:`${j*0.2}s` }}/>)}</div>
+                  : <>
+                    <div style={{ fontSize:13, color:th.text, lineHeight:1.7, marginBottom:sugCat?10:0 }}>{reply}</div>
+                    {sugCat && (
+                      <button onClick={()=>onSelectCat(sugCat.id)} style={{ background:sugCat.clr+"18", border:`1px solid ${sugCat.clr}44`, color:sugCat.clr, fontSize:11, fontWeight:700, padding:"5px 14px", borderRadius:8, cursor:"pointer", display:"inline-flex", alignItems:"center", gap:6 }}>
+                        <Icon name={sugCat.icon} size={12} color={sugCat.clr}/>{t.goTo} {lang==="de"?sugCat.de:sugCat.en} <Icon name="right" size={11} color={sugCat.clr}/>
+                      </button>
+                    )}
+                  </>
+                }
+              </div>
+            </div>
+          )}
+
+          <div style={{ display:"flex", gap:7, flexWrap:"wrap", justifyContent:"center" }}>
+            {chips.map(s=>(
+              <button key={s} onClick={()=>setQuery(s)} style={{ background:"transparent", border:`1px solid ${th.border}`, color:th.text3, fontSize:10, padding:"4px 12px", borderRadius:20, cursor:"pointer" }}>{s}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ padding:"0 14px", maxWidth:920, margin:"0 auto" }}>
+
+        {/* ── Ad slot HERO ── */}
+        {!isPremium && <AdBanner clr="#ff2d78" th={th} size="wide" label="Leaderboard 728×90"/>}
+
+        {/* ── CATEGORIES ── */}
+        <div style={{ fontSize:10, color:th.text3, letterSpacing:3, fontWeight:700, marginBottom:14 }}>{t.categories.toUpperCase()}</div>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12, marginBottom:40 }}>
+          {CATS.map(cat=>{
+            const preview = CONTENT[cat.id]?.slice(0,3)||[];
+            return (
+              <button key={cat.id} onClick={()=>onSelectCat(cat.id)} style={{ background:th.bg2, border:`1px solid ${cat.clr}28`, borderRadius:16, padding:0, cursor:"pointer", overflow:"hidden", textAlign:"left" }}>
+                <div style={{ display:"flex", height:70, overflow:"hidden" }}>
+                  {preview.map(item=><img key={item.title} src={item.img} alt="" style={{ flex:1, objectFit:"cover", display:"block" }}/>)}
+                </div>
+                <div style={{ padding:"10px 12px 12px" }}>
+                  <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:3 }}>
+                    <div style={{ width:26,height:26,borderRadius:8,background:cat.clr+"22",border:`1px solid ${cat.clr}33`,display:"flex",alignItems:"center",justifyContent:"center" }}>
+                      <Icon name={cat.icon} size={13} color={cat.clr}/>
+                    </div>
+                    <span style={{ fontSize:12, fontWeight:700, color:cat.clr }}>{lang==="de"?cat.de:cat.en}</span>
+                  </div>
+                  <div style={{ fontSize:9, color:th.text3 }}>{CONTENT[cat.id]?.length} {t.titles} · {cat.bot}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* ── TRENDING ── */}
+        <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:14 }}>
+          <Icon name="trending" size={15} color="#ff2d78"/>
+          <span style={{ fontSize:10, color:"#ff2d78", fontWeight:700, letterSpacing:2 }}>{t.trending.toUpperCase()}</span>
+        </div>
+        <div style={{ display:"flex", gap:12, overflowX:"auto", paddingBottom:14, marginBottom:8, WebkitOverflowScrolling:"touch" }}>
+          {trending.map(item=>{
+            const cat = CATS.find(c=>CONTENT[c.id]?.find(i=>i.title===item.title))||CATS[0];
+            return <Card key={item.title} item={item} clr={cat.clr} onAdd={onAdd} inList={!!watchlist.find(w=>w.title===item.title)} th={th}/>;
+          })}
+        </div>
+        {/* Hype bars */}
+        <div style={{ display:"flex", gap:8, marginBottom:36, overflowX:"auto", paddingBottom:4 }}>
+          {trending.map((item,i)=>(
+            <div key={item.title} style={{ flex:"0 0 auto", background:th.bg2, border:`1px solid ${th.border}`, borderRadius:10, padding:"9px 13px", minWidth:125 }}>
+              <div style={{ fontSize:10, fontWeight:700, color:th.text, marginBottom:5 }}>{item.title}</div>
+              <div style={{ height:3, background:th.bg3, borderRadius:2, overflow:"hidden", marginBottom:4 }}>
+                <div style={{ height:"100%", width:`${85+(i*3)}%`, background:"#ff2d78", borderRadius:2 }}/>
+              </div>
+              <div style={{ fontSize:9, color:"#ff2d78", fontWeight:700 }}>{85+(i*3)}% {t.hype}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* ── Ad slot MID ── */}
+        {!isPremium && <AdBanner clr="#9b30ff" th={th} size="tall" label="Rectangle 300×250"/>}
+
+        {/* ── TOP RATED ── */}
+        <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:14 }}>
+          <Icon name="star" size={15} color="#ffdd00"/>
+          <span style={{ fontSize:10, color:"#ffdd00", fontWeight:700, letterSpacing:2 }}>{t.topRated.toUpperCase()}</span>
+        </div>
+        <div style={{ display:"flex", gap:12, overflowX:"auto", paddingBottom:14, marginBottom:36, WebkitOverflowScrolling:"touch" }}>
+          {topRated.map(item=>{
+            const cat = CATS.find(c=>CONTENT[c.id]?.find(i=>i.title===item.title))||CATS[0];
+            return <Card key={item.title} item={item} clr={cat.clr} onAdd={onAdd} inList={!!watchlist.find(w=>w.title===item.title)} th={th}/>;
+          })}
+        </div>
+
+        {/* ── CROSSOVERS ── */}
+        <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:14 }}>
+          <Icon name="link" size={15} color="#00e5c4"/>
+          <span style={{ fontSize:10, color:"#00e5c4", fontWeight:700, letterSpacing:2 }}>{t.crossover.toUpperCase()}</span>
+        </div>
+        <div style={{ display:"flex", flexDirection:"column", gap:10, marginBottom:36 }}>
+          {[
+            { from:"Breaking Bad",    to:"Death Note",   reason:lang==="de"?"Anti-Held, moralisches Verfallen, Spannung":"Anti-hero, moral decay, tension",          catId:"anime",  clr:"#ff6b00" },
+            { from:"True Detective",  to:"Monster",      reason:lang==="de"?"Serienmörder-Thriller — absolutes Meisterwerk":"Serial killer thriller — absolute masterpiece",catId:"anime",  clr:"#ff6b00" },
+            { from:"Inception",       to:"Paprika",      reason:lang==="de"?"Träume in Träumen — hat Nolan beeinflusst":"Dreams in dreams — influenced Nolan",          catId:"anime",  clr:"#ff6b00" },
+            { from:"The Walking Dead","to":"Invincible", reason:lang==="de"?"Beide werden unerwartet brutal ernst":"Both unexpectedly get brutally serious",            catId:"comics", clr:"#ffdd00" },
+          ].map(x=>(
+            <button key={x.from} onClick={()=>onSelectCat(x.catId)} style={{ background:th.bg2, border:`1px solid ${x.clr}22`, borderRadius:12, padding:"12px 14px", cursor:"pointer", display:"flex", alignItems:"center", gap:12, textAlign:"left" }}>
+              <span style={{ fontSize:10, color:th.text3, whiteSpace:"nowrap", flexShrink:0 }}>{t.youLove}</span>
+              <span style={{ fontWeight:700, color:th.text, fontSize:12, whiteSpace:"nowrap", flexShrink:0 }}>{x.from}</span>
+              <span style={{ fontSize:14, color:x.clr, flexShrink:0 }}>→</span>
+              <div style={{ flex:1, minWidth:0 }}>
+                <div style={{ fontWeight:700, color:x.clr, fontSize:12 }}>{x.to}</div>
+                <div style={{ fontSize:10, color:th.text3, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{x.reason}</div>
+              </div>
+              <Icon name="right" size={14} color={th.border2}/>
+            </button>
+          ))}
+        </div>
+
+        {/* Search history */}
+        {history.length > 0 && (
+          <>
+            <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:12 }}>
+              <Icon name="clock" size={14} color={th.text3}/>
+              <span style={{ fontSize:10, color:th.text3, letterSpacing:2, fontWeight:700 }}>{t.recent.toUpperCase()}</span>
+            </div>
+            <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:32 }}>
+              {history.slice(-8).reverse().map((s,i)=>(
+                <button key={i} onClick={()=>setQuery(s)} style={{ background:th.bg2, border:`1px solid ${th.border}`, color:th.text3, fontSize:11, padding:"4px 12px", borderRadius:20, cursor:"pointer" }}>{s}</button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {/* ── Ad slot BOTTOM ── */}
+        {!isPremium && <AdBanner clr="#00c8ff" th={th} size="wide" label="Footer Banner 728×90"/>}
+      </div>
+    </div>
+  );
+}
+
+// ─── APP ROOT ─────────────────────────────────────────────────────────────────
+export default function App() {
+  const [tab,        setTab]        = useState("home");
+  const [mascotIdx,  setMascotIdx]  = useState(0);
+  const [user,       setUser]       = useState(null);
+  const [isPremium,  setIsPremium]  = useState(false);
+  const [dark,       setDark]       = useState(true);
+  const [lang,       setLang]       = useState("de");
+  const [watchlist,  setWatchlist]  = useState([]);
+  const [history,    setHistory]    = useState(["Breaking Bad","Dark Anime"]);
+  const [memory,     setMemory]     = useState({ enabled:false, likes:[], dislikes:[] });
+  const [showAuth,   setShowAuth]   = useState(false);
+  const [showWL,     setShowWL]     = useState(false);
+  const [showPrem,   setShowPrem]   = useState(false);
+  const [showPopup,  setShowPopup]  = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+
+  const th = dark ? DARK : LIGHT;
+  const t  = T[lang];
+
+  useEffect(() => {
+    if (isPremium) return;
+    const id = setTimeout(() => setShowPopup(true), 35000);
+    return () => clearTimeout(id);
+  }, [isPremium]);
+
+  const toggleWL  = item => setWatchlist(w => w.find(i=>i.title===item.title) ? w.filter(i=>i.title!==item.title) : [...w, item]);
+  const doUpgrade = () => { alert("Demo: Premium freigeschaltet! ✓"); setIsPremium(true); };
+  const activeCat = CATS.find(c => c.id === tab);
+  const { color: mColor } = MASCOT_COLORS[mascotIdx];
+
+  return (
+    <div style={{ minHeight:"100vh", background:th.bg, fontFamily:"'Segoe UI',system-ui,sans-serif", color:th.text, transition:"background .3s,color .3s" }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap');
+        *{scrollbar-width:thin;scrollbar-color:#1a1a2e transparent;box-sizing:border-box;}
+        *::-webkit-scrollbar{width:3px;height:3px;}
+        *::-webkit-scrollbar-thumb{background:#1a1a2e;border-radius:2px;}
+        button:active{opacity:.8;}
+        @keyframes blink{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-7px)}}
+        @media(max-width:640px){.desk-tabs{display:none!important;}.mob-btn{display:flex!important;}}
+        @media(min-width:640px){.mob-menu-wrap{display:none!important;}.user-lbl{display:inline!important;}}
+      `}</style>
+
+      {/* ── NAV ── */}
+      <div style={{ position:"sticky", top:0, zIndex:200, background:th.nav, backdropFilter:"blur(22px)", borderBottom:`1px solid ${th.border}` }}>
+        <div style={{ display:"flex", alignItems:"center", height:56, padding:"0 12px", maxWidth:980, margin:"0 auto", gap:4 }}>
+          {/* Logo */}
+          <button onClick={()=>{setTab("home");setMobileMenu(false);}} style={{ background:"transparent", border:"none", cursor:"pointer", display:"flex", alignItems:"center", gap:8, padding:"0 4px", flexShrink:0 }}>
+            <Mascot color={mColor} size={38} wobble={false}/>
+            <span style={{ fontFamily:"'Bebas Neue',sans-serif", fontSize:18, letterSpacing:3, background:"linear-gradient(90deg,#ff2d78,#00c8ff)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>SCREENBUDDY</span>
+          </button>
+
+          {/* Desktop category tabs */}
+          <div className="desk-tabs" style={{ display:"flex", flex:1, overflowX:"auto", marginLeft:6 }}>
+            {CATS.map(cat=>{
+              const active = tab === cat.id;
+              return (
+                <button key={cat.id} onClick={()=>setTab(cat.id)} style={{ background:"transparent", border:"none", borderBottom:active?`2px solid ${cat.clr}`:"2px solid transparent", color:active?cat.clr:th.text3, fontSize:11, fontWeight:700, padding:"0 11px", height:56, cursor:"pointer", transition:"all .2s", whiteSpace:"nowrap", display:"flex", alignItems:"center", gap:5, flexShrink:0 }}>
+                  <Icon name={cat.icon} size={13} color={active?cat.clr:th.text3}/>
+                  {lang==="de"?cat.de:cat.en}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right controls */}
+          <div style={{ display:"flex", alignItems:"center", gap:5, marginLeft:"auto", flexShrink:0 }}>
+            {/* Language */}
+            <button onClick={()=>setLang(l=>l==="de"?"en":"de")} style={{ background:"transparent", border:`1px solid ${th.border}`, borderRadius:8, width:34,height:34, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+              <Icon name="globe" size={15} color={th.text3}/>
+            </button>
+            {/* Dark/Light */}
+            <button onClick={()=>setDark(d=>!d)} style={{ background:"transparent", border:`1px solid ${th.border}`, borderRadius:8, width:34,height:34, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+              <Icon name={dark?"sun":"moon"} size={15} color={dark?"#ffdd00":th.text3}/>
+            </button>
+            {/* Premium */}
+            {isPremium
+              ? <div style={{ background:"#ffdd0022", border:"1px solid #ffdd0055", borderRadius:20, padding:"5px 10px", display:"flex", alignItems:"center", gap:4 }}>
+                  <Icon name="crown" size={12} color="#ffdd00"/>
+                  <span style={{ fontSize:10, color:"#ffdd00", fontWeight:700 }}>PRO</span>
+                </div>
+              : <button onClick={()=>setShowPrem(true)} style={{ background:"linear-gradient(135deg,#ffdd00,#ff6b00)", border:"none", borderRadius:20, padding:"6px 12px", color:"#000", fontSize:10, fontWeight:800, cursor:"pointer", display:"flex", alignItems:"center", gap:5, flexShrink:0 }}>
+                  <Icon name="crown" size={12} color="#000"/>
+                  <span className="user-lbl" style={{ display:"none" }}>Premium</span>
+                </button>
+            }
+            {/* Watchlist */}
+            <button onClick={()=>setShowWL(true)} style={{ background:"transparent", border:`1px solid ${th.border}`, borderRadius:9, width:34,height:34, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", position:"relative" }}>
+              <Icon name="heart" size={15} color="#ff2d78"/>
+              {watchlist.length > 0 && <div style={{ position:"absolute", top:-4, right:-4, background:"#ff2d78", color:"#fff", fontSize:8, fontWeight:800, width:15,height:15, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center" }}>{watchlist.length}</div>}
+            </button>
+            {/* User */}
+            <button onClick={()=>user?setUser(null):setShowAuth(true)} style={{ background:"transparent", border:`1px solid ${th.border}`, borderRadius:9, padding:"0 10px", height:34, display:"flex", alignItems:"center", gap:6, cursor:"pointer", color:user?"#00e5c4":th.text3, fontSize:11, fontWeight:700 }}>
+              <Icon name="user" size={14} color={user?"#00e5c4":th.text3}/>
+              <span className="user-lbl" style={{ display:"none" }}>{user?user.name:t.login}</span>
+            </button>
+            {/* Mobile hamburger */}
+            <button className="mob-btn" onClick={()=>setMobileMenu(v=>!v)} style={{ display:"none", background:"transparent", border:"none", cursor:"pointer", width:34,height:34, alignItems:"center", justifyContent:"center" }}>
+              <Icon name={mobileMenu?"x":"menu"} size={20} color={th.text2}/>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile dropdown */}
+        <div className="mob-menu-wrap" style={{ display:mobileMenu?"block":"none", background:th.bg2, borderTop:`1px solid ${th.border}`, padding:"10px 14px 14px" }}>
+          <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
+            <button onClick={()=>{setTab("home");setMobileMenu(false);}} style={{ background:tab==="home"?th.bg3:"transparent", border:`1px solid ${th.border}`, color:tab==="home"?th.text:th.text3, fontSize:11, padding:"6px 14px", borderRadius:20, cursor:"pointer", display:"inline-flex", alignItems:"center", gap:5 }}>
+              <Icon name="home" size={12} color={tab==="home"?th.text:th.text3}/>Home
+            </button>
+            {CATS.map(cat=>(
+              <button key={cat.id} onClick={()=>{setTab(cat.id);setMobileMenu(false);}} style={{ background:tab===cat.id?cat.clr+"22":"transparent", border:`1px solid ${tab===cat.id?cat.clr+"55":th.border}`, color:tab===cat.id?cat.clr:th.text3, fontSize:11, padding:"6px 14px", borderRadius:20, cursor:"pointer", display:"inline-flex", alignItems:"center", gap:5 }}>
+                <Icon name={cat.icon} size={12} color={tab===cat.id?cat.clr:th.text3}/>{lang==="de"?cat.de:cat.en}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── PAGE CONTENT ── */}
+      <div style={{ maxWidth:980, margin:"0 auto" }}>
+        {tab === "home"
+          ? <HomePage onSelectCat={id=>{setTab(id);setMobileMenu(false);}} mascotIdx={mascotIdx} onChangeMascot={setMascotIdx} watchlist={watchlist} onAdd={toggleWL} userName={user?.name} history={history} setHistory={setHistory} isPremium={isPremium} onUpgrade={()=>setShowPrem(true)} th={th} t={t} lang={lang}/>
+          : activeCat
+          ? <CatPage cat={activeCat} watchlist={watchlist} onAdd={toggleWL} userName={user?.name} onSelectCat={id=>{setTab(id);setMobileMenu(false);}} history={history} memory={memory} onMemoryUpdate={setMemory} isPremium={isPremium} onUpgrade={()=>setShowPrem(true)} th={th} t={t} lang={lang}/>
+          : null
+        }
+      </div>
+
+      {/* ── MODALS ── */}
+      {showAuth  && <AuthModal    onClose={()=>setShowAuth(false)}  onLogin={setUser}        th={th} t={t}/>}
+      {showWL    && <WLPanel      onClose={()=>setShowWL(false)}    items={watchlist} onRemove={toggleWL} th={th} t={t}/>}
+      {showPrem  && <PremiumModal onClose={()=>setShowPrem(false)}  onUpgrade={doUpgrade}   th={th} t={t}/>}
+      {showPopup && !isPremium && <PopupAd onClose={()=>setShowPopup(false)} onUpgrade={()=>{doUpgrade();setShowPopup(false);}} th={th}/>}
+    </div>
+  );
+}
